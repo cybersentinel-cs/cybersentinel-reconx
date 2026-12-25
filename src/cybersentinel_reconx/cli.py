@@ -17,7 +17,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("domain", help="Target DNS domain (not a URL or IP address).")
     parser.add_argument("--timeout", type=float, default=10.0, help="Provider timeout in seconds.")
-    parser.add_argument("--no-ct", action="store_true", help="Skip Certificate Transparency lookup.")
+    parser.add_argument(
+        "--no-ct", action="store_true", help="Skip Certificate Transparency lookup."
+    )
     parser.add_argument("--output", type=Path, help="Write the JSON report to this file.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
