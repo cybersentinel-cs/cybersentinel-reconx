@@ -81,7 +81,7 @@ class CertificateTransparencyClient:
         if not isinstance(payload, list):
             raise ProviderError("Certificate Transparency returned an unexpected response format.")
 
-        entries: dict[tuple[str, str], dict[str, str]] = {}
+        entries: dict[str, dict[str, str]] = {}
         for item in payload:
             if not isinstance(item, dict):
                 continue
@@ -96,10 +96,13 @@ class CertificateTransparencyClient:
                 in_scope = hostname == domain or hostname.endswith(f".{domain}")
                 if hostname and in_scope:
                     entry_id = str(item.get("id", ""))
-                    entries[(hostname, entry_id)] = {
-                        "hostname": hostname,
-                        "issuer": str(issuer or ""),
-                        "entry_id": entry_id,
-                    }
-        records = sorted(entries.values(), key=lambda row: (row["hostname"], row["entry_id"]))
+                    entries.setdefault(
+                        hostname,
+                        {
+                            "hostname": hostname,
+                            "issuer": str(issuer or ""),
+                            "entry_id": entry_id,
+                        },
+                    )
+        records = sorted(entries.values(), key=lambda row: row["hostname"])
         return {"count": len(records), "entries": records}
