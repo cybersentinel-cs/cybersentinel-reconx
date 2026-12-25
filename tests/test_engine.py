@@ -1,0 +1,47 @@
+from cybersentinel_reconx.engine import ReconEngine
+
+
+def test_engine_returns_all_source_results(monkeypatch):
+    engine = ReconEngine()
+    monkeypatch.setattr(engine.dns, "lookup", lambda domain: {"A": ["192.0.2.1"], "AAAA": []})
+    monkeypatch.setattr(engine.rdap, "lookup", lambda domain: {"ldh_name": domain})
+    monkeypatch.setattr(engine.ct, "lookup", lambda domain: {"count": 1, "entries": []})
+
+    report = engine.run("Example.com")
+    assert report.target == "example.com"
+    assert [item.source for item in report.sources] == [
+        "dns", "rdap", "certificate_transparency"
+    ]
+    assert all(item.status == "success" for item in report.sources)
+
+
+def test_engine_keeps_partial_results_when_provider_fails(monkeypatch):
+    engine = ReconEngine()
+    monkeypatch.setattr(engine.dns, "lookup", lambda domain: {"A": [], "AAAA": []})
+
+    def fail(_domain):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(engine.rdap, "lookup", fail)
+    monkeypatch.setattr(engine.ct, "lookup", lambda domain: {"count": 0, "entries": []})
+
+    report = engine.run("example.com")
+    assert report.sources[1].status == "error"
+    assert report.sources[1].error == "provider unavailable"
+    assert report.sources[2].status == "success"
+
+
+def test_engine_can_skip_certificate_transparency(monkeypatch):
+    engine = ReconEngine()
+    monkeypatch.setattr(engine.dns, "lookup", lambda domain: {"A": [], "AAAA": []})
+    monkeypatch.setattr(engine.rdap, "lookup", lambda domain: {})
+
+    report = engine.run("example.com", include_ct=False)
+    assert len(report.sources) == 2
+
+
+def test_timeout_must_be_positive():
+    import pytest
+
+    with pytest.raises(ValueError):
+        ReconEngine(timeout=0)
