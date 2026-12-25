@@ -1,12 +1,16 @@
 """Command-line interface."""
 
 import argparse
+import csv
+import io
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from cybersentinel_reconx import __version__
 from cybersentinel_reconx.engine import ReconEngine
+from cybersentinel_reconx.models import ReconReport
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -20,21 +24,59 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-ct", action="store_true", help="Skip Certificate Transparency lookup."
     )
-    parser.add_argument("--output", type=Path, help="Write the JSON report to this file.")
+    parser.add_argument(
+        "--no-doh", action="store_true", help="Skip DNS-over-HTTPS record collection."
+    )
+    parser.add_argument(
+        "--format",
+        choices=("json", "csv"),
+        default="json",
+        help="Report format (default: json).",
+    )
+    parser.add_argument("--output", type=Path, help="Write the report to this file.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
+
+
+def render_report(report: ReconReport, output_format: str) -> str:
+    """Serialize a report as JSON or a source-oriented CSV file."""
+    if output_format == "json":
+        return json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n"
+
+    output = io.StringIO(newline="")
+    fields = ("target", "generated_at", "tool", "version", "source", "status", "data", "error")
+    writer = csv.DictWriter(output, fieldnames=fields)
+    writer.writeheader()
+    for source in report.sources:
+        writer.writerow(
+            {
+                "target": report.target,
+                "generated_at": report.generated_at,
+                "tool": report.tool,
+                "version": report.version,
+                "source": source.source,
+                "status": source.status,
+                "data": json.dumps(source.data, ensure_ascii=False),
+                "error": source.error or "",
+            }
+        )
+    return output.getvalue()
 
 
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     try:
-        report = ReconEngine(timeout=args.timeout).run(args.domain, include_ct=not args.no_ct)
+        report = ReconEngine(timeout=args.timeout).run(
+            args.domain,
+            include_ct=not args.no_ct,
+            include_doh=not args.no_doh,
+        )
     except ValueError as exc:
         parser.error(str(exc))
         return 2
 
-    rendered = json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n"
+    rendered = render_report(report, args.format)
     if args.output:
         try:
             args.output.write_text(rendered, encoding="utf-8")
