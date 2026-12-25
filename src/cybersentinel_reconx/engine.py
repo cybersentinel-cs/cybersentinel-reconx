@@ -1,0 +1,46 @@
+"""Reconnaissance orchestration."""
+
+from typing import Any
+
+from cybersentinel_reconx.models import ReconReport, SourceResult
+from cybersentinel_reconx.providers import (
+    CertificateTransparencyClient,
+    DNSResolver,
+    RDAPClient,
+)
+from cybersentinel_reconx.validation import normalize_domain
+
+
+class ReconEngine:
+    """Run scoped domain intelligence collection."""
+
+    def __init__(self, timeout: float = 10.0) -> None:
+        if timeout <= 0:
+            raise ValueError("Timeout must be greater than zero.")
+        self.dns = DNSResolver()
+        self.rdap = RDAPClient(timeout)
+        self.ct = CertificateTransparencyClient(timeout)
+
+    @staticmethod
+    def _collect(source: str, callback: Any) -> SourceResult:
+        try:
+            data = callback()
+            return SourceResult(source=source, status="success", data=data)
+        except Exception as exc:  # Provider failures must not discard other source results.
+            return SourceResult(source=source, status="error", error=str(exc))
+
+    def run(self, target: str, include_ct: bool = True) -> ReconReport:
+        """Collect DNS, RDAP, and optionally Certificate Transparency data."""
+        domain = normalize_domain(target)
+        report = ReconReport.create(domain)
+        report.sources.append(
+            self._collect("dns", lambda: self.dns.lookup(domain))
+        )
+        report.sources.append(
+            self._collect("rdap", lambda: self.rdap.lookup(domain))
+        )
+        if include_ct:
+            report.sources.append(
+                self._collect("certificate_transparency", lambda: self.ct.lookup(domain))
+            )
+        return report
