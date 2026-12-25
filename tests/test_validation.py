@@ -37,6 +37,6 @@ def test_reject_invalid_domains(value):
 
 
 def test_reject_domain_with_oversized_normalized_length():
-    value = ".".join(["é" * 60, "é" * 60, "é" * 60, "é" * 60, "example"])
+    value = ".".join(["é" * 55, "é" * 55, "é" * 55, "é" * 55, "example"])
     with pytest.raises(ValueError):
         normalize_domain(value)
