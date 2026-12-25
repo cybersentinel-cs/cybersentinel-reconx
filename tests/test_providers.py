@@ -78,7 +78,7 @@ def test_ct_normalizes_and_deduplicates_hostnames(monkeypatch):
     result = CertificateTransparencyClient().lookup("example.com")
     hostnames = [item["hostname"] for item in result["entries"]]
     assert result["count"] == 3
-    assert hostnames.count("www.example.com") == 2
+    assert hostnames.count("www.example.com") == 1
     assert "notexample.com" not in hostnames
     assert "example.com.evil.test" not in hostnames
 
