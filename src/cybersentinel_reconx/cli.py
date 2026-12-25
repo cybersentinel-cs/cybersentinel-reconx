@@ -6,7 +6,6 @@ import io
 import json
 import sys
 from pathlib import Path
-from typing import Any
 
 from cybersentinel_reconx import __version__
 from cybersentinel_reconx.engine import ReconEngine
