@@ -1,0 +1,49 @@
+"""Command-line interface."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from cybersentinel_reconx import __version__
+from cybersentinel_reconx.engine import ReconEngine
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="cs-reconx",
+        description="Passive-first domain OSINT reconnaissance.",
+        epilog="Only investigate domains you own or are explicitly authorized to assess.",
+    )
+    parser.add_argument("domain", help="Target DNS domain (not a URL or IP address).")
+    parser.add_argument("--timeout", type=float, default=10.0, help="Provider timeout in seconds.")
+    parser.add_argument("--no-ct", action="store_true", help="Skip Certificate Transparency lookup.")
+    parser.add_argument("--output", type=Path, help="Write the JSON report to this file.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    try:
+        report = ReconEngine(timeout=args.timeout).run(args.domain, include_ct=not args.no_ct)
+    except ValueError as exc:
+        parser.error(str(exc))
+        return 2
+
+    rendered = json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n"
+    if args.output:
+        try:
+            args.output.write_text(rendered, encoding="utf-8")
+        except OSError as exc:
+            print(f"Error writing report: {exc}", file=sys.stderr)
+            return 1
+    else:
+        sys.stdout.write(rendered)
+
+    return 0 if all(item.status == "success" for item in report.sources) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
