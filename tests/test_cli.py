@@ -55,5 +55,6 @@ def test_cli_returns_nonzero_for_partial_provider_failure(monkeypatch, capsys):
 
 def test_cli_rejects_invalid_timeout(monkeypatch):
     monkeypatch.setattr("sys.argv", ["cs-reconx", "example.com", "--timeout", "0"])
-    with pytest.raises(ValueError):
+    with pytest.raises(SystemExit) as exc_info:
         main()
+    assert exc_info.value.code == 2
