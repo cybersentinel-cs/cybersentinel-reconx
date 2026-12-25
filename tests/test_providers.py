@@ -4,6 +4,7 @@ import pytest
 
 from cybersentinel_reconx.providers import (
     CertificateTransparencyClient,
+    DNSOverHTTPSClient,
     ProviderError,
     RDAPClient,
     _get_json,
@@ -40,6 +41,35 @@ def test_get_json_wraps_network_error(monkeypatch):
     monkeypatch.setattr(providers, "urlopen", fail)
     with pytest.raises(ProviderError):
         _get_json("https://example.test", 1)
+
+
+def test_doh_returns_selected_record_types(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    def fake_get_json(url, _timeout):
+        if "type=MX" in url:
+            return {"Answer": [{"data": "10 mail.example.com."}]}
+        if "type=TXT" in url:
+            return {"Answer": [{"data": '"v=spf1 -all"'}]}
+        if "type=NS" in url:
+            return {"Answer": [{"data": "ns1.example.com."}]}
+        return {"Answer": []}
+
+    monkeypatch.setattr(providers, "_get_json", fake_get_json)
+    result = DNSOverHTTPSClient().lookup("example.com")
+    assert result["MX"] == ["10 mail.example.com."]
+    assert result["TXT"] == ['"v=spf1 -all"']
+    assert result["NS"] == ["ns1.example.com."]
+    assert result["CAA"] == []
+    assert result["SOA"] == []
+
+
+def test_doh_rejects_malformed_answer(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(providers, "_get_json", lambda *_args: {"Answer": {}})
+    with pytest.raises(ProviderError):
+        DNSOverHTTPSClient().lookup("example.com")
 
 
 def test_rdap_normalizes_fields(monkeypatch):
@@ -81,6 +111,7 @@ def test_ct_normalizes_and_deduplicates_hostnames(monkeypatch):
     assert hostnames.count("www.example.com") == 1
     assert "notexample.com" not in hostnames
     assert "example.com.evil.test" not in hostnames
+
 
 def test_rdap_rejects_non_object_payload(monkeypatch):
     import cybersentinel_reconx.providers as providers
