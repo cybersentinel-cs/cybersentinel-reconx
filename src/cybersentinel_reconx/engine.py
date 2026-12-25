@@ -1,5 +1,6 @@
 """Reconnaissance orchestration."""
 
+import math
 from typing import Any
 
 from cybersentinel_reconx.models import ReconReport, SourceResult
@@ -15,8 +16,8 @@ class ReconEngine:
     """Run scoped domain intelligence collection."""
 
     def __init__(self, timeout: float = 10.0) -> None:
-        if timeout <= 0:
-            raise ValueError("Timeout must be greater than zero.")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("Timeout must be a finite number greater than zero.")
         self.dns = DNSResolver()
         self.rdap = RDAPClient(timeout)
         self.ct = CertificateTransparencyClient(timeout)
