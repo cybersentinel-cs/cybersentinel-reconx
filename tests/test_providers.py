@@ -46,7 +46,8 @@ def test_rdap_normalizes_fields(monkeypatch):
     import cybersentinel_reconx.providers as providers
 
     monkeypatch.setattr(
-        providers, "_get_json",
+        providers,
+        "_get_json",
         lambda *_args: {
             "handle": "EXAMPLE",
             "ldhName": "example.com",
@@ -61,16 +62,22 @@ def test_rdap_normalizes_fields(monkeypatch):
     assert result["nameservers"] == ["ns1.example.com"]
 
 
-def test_ct_deduplicates_hostnames(monkeypatch):
+def test_ct_normalizes_and_deduplicates_hostnames(monkeypatch):
     import cybersentinel_reconx.providers as providers
 
     monkeypatch.setattr(
-        providers, "_get_json",
+        providers,
+        "_get_json",
         lambda *_args: [
             {"id": 1, "name_value": "*.example.com\nwww.example.com", "issuer_name": "CA"},
             {"id": 2, "name_value": "api.example.com", "issuer_name": "CA"},
+            {"id": 3, "name_value": "notexample.com", "issuer_name": "CA"},
+            {"id": 4, "name_value": "example.com.evil.test", "issuer_name": "CA"},
         ],
     )
     result = CertificateTransparencyClient().lookup("example.com")
+    hostnames = [item["hostname"] for item in result["entries"]]
     assert result["count"] == 3
-    assert "www.example.com" in [item["hostname"] for item in result["entries"]]
+    assert hostnames.count("www.example.com") == 2
+    assert "notexample.com" not in hostnames
+    assert "example.com.evil.test" not in hostnames
