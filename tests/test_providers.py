@@ -81,3 +81,18 @@ def test_ct_normalizes_and_deduplicates_hostnames(monkeypatch):
     assert hostnames.count("www.example.com") == 2
     assert "notexample.com" not in hostnames
     assert "example.com.evil.test" not in hostnames
+
+def test_rdap_rejects_non_object_payload(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(providers, "_get_json", lambda *_args: [])
+    with pytest.raises(ProviderError):
+        RDAPClient().lookup("example.com")
+
+
+def test_ct_rejects_non_list_payload(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(providers, "_get_json", lambda *_args: {})
+    with pytest.raises(ProviderError):
+        CertificateTransparencyClient().lookup("example.com")
