@@ -5,10 +5,11 @@
 ## Features
 
 - Domain input validation and normalization.
-- DNS address discovery using the system resolver.
+- DNS A and AAAA address discovery using the system resolver.
+- DNS-over-HTTPS collection for MX, TXT, NS, CAA, and SOA records.
 - Domain registration data through RDAP.
 - Certificate Transparency discovery through crt.sh.
-- Structured JSON reports with per-source error handling.
+- Structured JSON and source-oriented CSV reports.
 - Python 3.10+ and a dependency-free runtime.
 
 ReconX does not perform port scanning, exploitation, brute forcing, or vulnerability testing.
@@ -32,14 +33,17 @@ ruff check .
 ```bash
 cs-reconx example.com
 cs-reconx example.com --no-ct
+cs-reconx example.com --no-doh
+cs-reconx example.com --format csv --output report.csv
 cs-reconx example.com --timeout 8 --output report.json
 ```
 
-The default output is JSON on standard output. Use `--output` to save a report.
+The default output is JSON on standard output. Use `--format csv` for a source-oriented CSV report and `--output` to save the report.
 
 ## Data sources and network behavior
 
-- **DNS:** queries the configured system resolver for address records.
+- **DNS:** queries the configured system resolver for A and AAAA records.
+- **DNS-over-HTTPS:** requests MX, TXT, NS, CAA, and SOA records from Google Public DNS.
 - **RDAP:** requests registration data from rdap.org.
 - **Certificate Transparency:** requests publicly logged certificate entries from crt.sh.
 
