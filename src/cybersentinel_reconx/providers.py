@@ -7,7 +7,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-_USER_AGENT = "CyberSentinel-ReconX/0.1.0 (+https://github.com/cybersentinel-cs/cybersentinel-reconx)"
+_USER_AGENT = (
+    "CyberSentinel-ReconX/0.1.0 "
+    "(+https://github.com/cybersentinel-cs/cybersentinel-reconx)"
+)
 
 
 class ProviderError(RuntimeError):
