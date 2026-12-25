@@ -1,0 +1,76 @@
+import json
+
+import pytest
+
+from cybersentinel_reconx.providers import (
+    CertificateTransparencyClient,
+    ProviderError,
+    RDAPClient,
+    _get_json,
+)
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode()
+
+
+def test_get_json_decodes_payload(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(providers, "urlopen", lambda *_args, **_kwargs: FakeResponse({"ok": True}))
+    assert _get_json("https://example.test", 1) == {"ok": True}
+
+
+def test_get_json_wraps_network_error(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    def fail(*_args, **_kwargs):
+        raise OSError("offline")
+
+    monkeypatch.setattr(providers, "urlopen", fail)
+    with pytest.raises(ProviderError):
+        _get_json("https://example.test", 1)
+
+
+def test_rdap_normalizes_fields(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(
+        providers, "_get_json",
+        lambda *_args: {
+            "handle": "EXAMPLE",
+            "ldhName": "example.com",
+            "status": ["active"],
+            "events": [{"eventAction": "registration", "eventDate": "2020-01-01"}],
+            "nameservers": [{"ldhName": "ns1.example.com"}],
+        },
+    )
+    result = RDAPClient().lookup("example.com")
+    assert result["ldh_name"] == "example.com"
+    assert result["events"][0]["action"] == "registration"
+    assert result["nameservers"] == ["ns1.example.com"]
+
+
+def test_ct_deduplicates_hostnames(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(
+        providers, "_get_json",
+        lambda *_args: [
+            {"id": 1, "name_value": "*.example.com\nwww.example.com", "issuer_name": "CA"},
+            {"id": 2, "name_value": "api.example.com", "issuer_name": "CA"},
+        ],
+    )
+    result = CertificateTransparencyClient().lookup("example.com")
+    assert result["count"] == 3
+    assert "www.example.com" in [item["hostname"] for item in result["entries"]]
