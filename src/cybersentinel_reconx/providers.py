@@ -87,12 +87,16 @@ class CertificateTransparencyClient:
             if not isinstance(name, str):
                 continue
             for hostname in name.splitlines():
-                hostname = hostname.strip().lower().lstrip("*.")
-                if hostname and hostname.endswith(domain):
-                    entries[(hostname, str(item.get("id", "")))] = {
+                hostname = hostname.strip().lower()
+                if hostname.startswith("*."):
+                    hostname = hostname[2:]
+                in_scope = hostname == domain or hostname.endswith(f".{domain}")
+                if hostname and in_scope:
+                    entry_id = str(item.get("id", ""))
+                    entries[(hostname, entry_id)] = {
                         "hostname": hostname,
                         "issuer": str(issuer or ""),
-                        "entry_id": str(item.get("id", "")),
+                        "entry_id": entry_id,
                     }
-        records = sorted(entries.values(), key=lambda row: row["hostname"])
+        records = sorted(entries.values(), key=lambda row: (row["hostname"], row["entry_id"]))
         return {"count": len(records), "entries": records}
