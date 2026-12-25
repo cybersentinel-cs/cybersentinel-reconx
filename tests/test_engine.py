@@ -1,3 +1,7 @@
+import math
+
+import pytest
+
 from cybersentinel_reconx.engine import ReconEngine
 
 
@@ -40,8 +44,7 @@ def test_engine_can_skip_certificate_transparency(monkeypatch):
     assert len(report.sources) == 2
 
 
-def test_timeout_must_be_positive():
-    import pytest
-
+@pytest.mark.parametrize("timeout", [0, -1, math.inf, -math.inf, math.nan])
+def test_timeout_must_be_finite_and_positive(timeout):
     with pytest.raises(ValueError):
-        ReconEngine(timeout=0)
+        ReconEngine(timeout=timeout)
