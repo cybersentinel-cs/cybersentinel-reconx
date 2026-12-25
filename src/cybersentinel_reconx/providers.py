@@ -27,7 +27,7 @@ def _get_json(url: str, timeout: float) -> Any:
 
 
 class DNSResolver:
-    """Resolve domain address records through the configured system resolver."""
+    """Resolve A and AAAA records through the configured system resolver."""
 
     def lookup(self, domain: str) -> dict[str, list[str]]:
         try:
@@ -38,6 +38,34 @@ class DNSResolver:
         ipv4 = sorted({item[4][0] for item in results if item[0] == socket.AF_INET})
         ipv6 = sorted({item[4][0] for item in results if item[0] == socket.AF_INET6})
         return {"A": ipv4, "AAAA": ipv6}
+
+
+class DNSOverHTTPSClient:
+    """Retrieve selected DNS records through Google's public DNS-over-HTTPS JSON API."""
+
+    RECORD_TYPES = ("MX", "TXT", "NS", "CAA", "SOA")
+
+    def __init__(self, timeout: float = 10.0) -> None:
+        self.timeout = timeout
+
+    def lookup(self, domain: str) -> dict[str, list[str]]:
+        records: dict[str, list[str]] = {}
+        encoded_domain = quote(domain, safe="")
+        for record_type in self.RECORD_TYPES:
+            payload = _get_json(
+                f"https://dns.google/resolve?name={encoded_domain}&type={record_type}",
+                self.timeout,
+            )
+            if not isinstance(payload, dict):
+                raise ProviderError("DNS-over-HTTPS returned an unexpected response format.")
+            answers = payload.get("Answer", [])
+            if not isinstance(answers, list):
+                raise ProviderError("DNS-over-HTTPS returned malformed answer data.")
+            records[record_type] = [
+                item["data"] for item in answers
+                if isinstance(item, dict) and isinstance(item.get("data"), str)
+            ]
+        return records
 
 
 class RDAPClient:
