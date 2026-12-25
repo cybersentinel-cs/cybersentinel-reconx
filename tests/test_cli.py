@@ -58,3 +58,14 @@ def test_cli_rejects_invalid_timeout(monkeypatch):
     with pytest.raises(SystemExit) as exc_info:
         main()
     assert exc_info.value.code == 2
+
+def test_python_module_entrypoint_invokes_cli(monkeypatch):
+    import runpy
+
+    monkeypatch.setattr(
+        "cybersentinel_reconx.cli.main",
+        lambda: 7,
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        runpy.run_module("cybersentinel_reconx.__main__", run_name="__main__")
+    assert exc_info.value.code == 7
