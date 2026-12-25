@@ -6,6 +6,7 @@ from typing import Any
 from cybersentinel_reconx.models import ReconReport, SourceResult
 from cybersentinel_reconx.providers import (
     CertificateTransparencyClient,
+    DNSOverHTTPSClient,
     DNSResolver,
     RDAPClient,
 )
@@ -19,6 +20,7 @@ class ReconEngine:
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("Timeout must be a finite number greater than zero.")
         self.dns = DNSResolver()
+        self.doh = DNSOverHTTPSClient(timeout)
         self.rdap = RDAPClient(timeout)
         self.ct = CertificateTransparencyClient(timeout)
 
@@ -30,13 +32,22 @@ class ReconEngine:
         except Exception as exc:  # Provider failures must not discard other source results.
             return SourceResult(source=source, status="error", error=str(exc))
 
-    def run(self, target: str, include_ct: bool = True) -> ReconReport:
-        """Collect DNS, RDAP, and optionally Certificate Transparency data."""
+    def run(
+        self,
+        target: str,
+        include_ct: bool = True,
+        include_doh: bool = True,
+    ) -> ReconReport:
+        """Collect DNS, DNS-over-HTTPS, RDAP, and optional CT data."""
         domain = normalize_domain(target)
         report = ReconReport.create(domain)
         report.sources.append(
             self._collect("dns", lambda: self.dns.lookup(domain))
         )
+        if include_doh:
+            report.sources.append(
+                self._collect("dns_records", lambda: self.doh.lookup(domain))
+            )
         report.sources.append(
             self._collect("rdap", lambda: self.rdap.lookup(domain))
         )
