@@ -39,7 +39,10 @@ def analyze_email_security(records: dict[str, Any]) -> dict[str, Any]:
         findings.append({
             "control": "SPF",
             "status": "info",
-            "detail": "One SPF record was found. Its mechanisms and DNS-lookup limits were not evaluated.",
+            "detail": (
+                "One SPF record was found. Its mechanisms and DNS-lookup limits "
+                "were not evaluated."
+            ),
         })
 
     if not dmarc_records:
@@ -57,9 +60,17 @@ def analyze_email_security(records: dict[str, Any]) -> dict[str, Any]:
         elif policy == "quarantine":
             status, detail = "good", "DMARC policy is quarantine."
         elif policy == "none":
-            status, detail = "warning", "DMARC policy is none; messages are monitored but not requested for enforcement."
+            status = "warning"
+            detail = (
+                "DMARC policy is none; messages are monitored but not "
+                "requested for enforcement."
+            )
         else:
-            status, detail = "warning", "A DMARC record exists, but its policy tag could not be interpreted."
+            status = "warning"
+            detail = (
+                "A DMARC record exists, but its policy tag could not be "
+                "interpreted."
+            )
         findings.append({"control": "DMARC", "status": status, "detail": detail})
 
     return {
