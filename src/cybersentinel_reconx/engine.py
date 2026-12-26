@@ -3,6 +3,7 @@
 import math
 from typing import Any
 
+from cybersentinel_reconx.email_security import analyze_email_security
 from cybersentinel_reconx.models import ReconReport, SourceResult
 from cybersentinel_reconx.providers import (
     CertificateTransparencyClient,
@@ -23,6 +24,14 @@ class ReconEngine:
         self.doh = DNSOverHTTPSClient(timeout)
         self.rdap = RDAPClient(timeout)
         self.ct = CertificateTransparencyClient(timeout)
+
+    def _lookup_dns_records(self, domain: str) -> dict[str, Any]:
+        """Collect public DNS records and derive limited email-security findings."""
+        records = self.doh.lookup(domain)
+        return {
+            "records": records,
+            "email_security": analyze_email_security(records),
+        }
 
     @staticmethod
     def _collect(source: str, callback: Any) -> SourceResult:
@@ -46,7 +55,7 @@ class ReconEngine:
         )
         if include_doh:
             report.sources.append(
-                self._collect("dns_records", lambda: self.doh.lookup(domain))
+                self._collect("dns_records", lambda: self._lookup_dns_records(domain))
             )
         report.sources.append(
             self._collect("rdap", lambda: self.rdap.lookup(domain))
