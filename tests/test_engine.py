@@ -18,6 +18,8 @@ def test_engine_returns_all_source_results(monkeypatch):
         "dns", "dns_records", "rdap", "certificate_transparency"
     ]
     assert all(item.status == "success" for item in report.sources)
+    assert "email_security" in report.sources[1].data
+    assert report.sources[1].data["email_security"]["spf_record_count"] == 0
 
 
 def test_engine_keeps_partial_results_when_provider_fails(monkeypatch):
