@@ -47,6 +47,8 @@ def test_doh_returns_selected_record_types(monkeypatch):
     import cybersentinel_reconx.providers as providers
 
     def fake_get_json(url, _timeout):
+        if "name=_dmarc.example.com" in url:
+            return {"Answer": [{"data": '"v=DMARC1; p=reject"'}]}
         if "type=MX" in url:
             return {"Answer": [{"data": "10 mail.example.com."}]}
         if "type=TXT" in url:
@@ -62,6 +64,7 @@ def test_doh_returns_selected_record_types(monkeypatch):
     assert result["NS"] == ["ns1.example.com."]
     assert result["CAA"] == []
     assert result["SOA"] == []
+    assert result["DMARC"] == ['"v=DMARC1; p=reject"']
 
 
 def test_doh_rejects_malformed_answer(monkeypatch):
