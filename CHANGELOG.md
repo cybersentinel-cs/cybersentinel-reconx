@@ -9,6 +9,8 @@ All notable changes to CyberSentinel ReconX are documented here.
 - DNS A and AAAA address discovery.
 - RDAP registration metadata collection.
 - Certificate Transparency hostname discovery.
+- DNS-over-HTTPS collection for MX, TXT, NS, CAA, and SOA records.
+- Passive SPF and DMARC posture indicators, including missing and duplicate SPF detection.
 - JSON report serialization and command-line interface.
 - Input validation, provider fault isolation, documentation, and automated tests.
 - GitHub Actions quality workflow.
