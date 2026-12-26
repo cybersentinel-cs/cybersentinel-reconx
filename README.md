@@ -9,6 +9,8 @@
 - DNS-over-HTTPS collection for MX, TXT, NS, CAA, and SOA records.
 - Domain registration data through RDAP.
 - Certificate Transparency discovery through crt.sh.
+- Passive email-security posture checks for SPF and DMARC DNS records.
+- Findings for missing or multiple SPF records and DMARC enforcement policies.
 - Structured JSON and source-oriented CSV reports.
 - Python 3.10+ and a dependency-free runtime.
 
@@ -46,6 +48,7 @@ The default output is JSON on standard output. Use `--format csv` for a source-o
 - **DNS-over-HTTPS:** requests MX, TXT, NS, CAA, and SOA records from Google Public DNS.
 - **RDAP:** requests registration data from rdap.org.
 - **Certificate Transparency:** requests publicly logged certificate entries from crt.sh.
+- **Email security:** checks apex TXT records and the `_dmarc` TXT record through Google Public DNS. It reports basic SPF/DMARC presence and policy signals; it does not validate SPF mechanisms, DKIM selectors, message authentication, or mail delivery.
 
 External requests are made only for the domain explicitly supplied by the operator. Results depend on third-party availability, source policies, and network connectivity. ReconX does not guarantee completeness or accuracy.
 
@@ -55,7 +58,7 @@ Only investigate domains you own or are explicitly authorized to assess, and com
 
 ## Project status
 
-Version 0.1.0 — Alpha. The current release provides foundational domain reconnaissance. Additional parsers, report formats, and analyst workflows may be added in later releases.
+Version 0.1.0 — Alpha. The current release provides foundational domain reconnaissance. Additional parsers, report formats, and analyst workflows may be added in later releases. Email-security findings are intentionally limited indicators and must not be treated as a full mail-security assessment.
 
 ## License
 
