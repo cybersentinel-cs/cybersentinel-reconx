@@ -48,6 +48,21 @@ class DNSOverHTTPSClient:
     def __init__(self, timeout: float = 10.0) -> None:
         self.timeout = timeout
 
+    def _query_txt(self, name: str) -> list[str]:
+        payload = _get_json(
+            f"https://dns.google/resolve?name={quote(name, safe='')}&type=TXT",
+            self.timeout,
+        )
+        if not isinstance(payload, dict):
+            raise ProviderError("DNS-over-HTTPS returned an unexpected response format.")
+        answers = payload.get("Answer", [])
+        if not isinstance(answers, list):
+            raise ProviderError("DNS-over-HTTPS returned malformed answer data.")
+        return [
+            item["data"] for item in answers
+            if isinstance(item, dict) and isinstance(item.get("data"), str)
+        ]
+
     def lookup(self, domain: str) -> dict[str, list[str]]:
         records: dict[str, list[str]] = {}
         encoded_domain = quote(domain, safe="")
@@ -65,8 +80,8 @@ class DNSOverHTTPSClient:
                 item["data"] for item in answers
                 if isinstance(item, dict) and isinstance(item.get("data"), str)
             ]
+        records["DMARC"] = self._query_txt(f"_dmarc.{domain}")
         return records
-
 
 class RDAPClient:
     """Retrieve public domain registration data using the RDAP bootstrap service."""
