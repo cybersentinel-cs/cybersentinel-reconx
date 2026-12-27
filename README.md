@@ -47,6 +47,8 @@ The default output is JSON on standard output. Use `--format csv` for a source-o
 
 JSON reports include the shared `report_schema_version`, `report_type`, `tool`, `version`, and `generated_at` metadata while retaining ReconX-specific fields. See [the reporting standard](docs/REPORTING_STANDARD.md).
 
+The suite-wide normalized finding contract is documented in [the integration standard](docs/INTEGRATION_STANDARD.md). It defines a common finding representation and safe, deterministic finding identifiers. Tool adapters and cross-tool correlation are being implemented incrementally; this document is the target contract, not a claim that every tool already emits normalized findings.
+
 ## Data sources and network behavior
 
 - **DNS:** queries the configured system resolver for A and AAAA records.
