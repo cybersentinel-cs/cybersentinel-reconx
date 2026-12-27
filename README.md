@@ -7,6 +7,7 @@
 - Domain input validation and normalization.
 - DNS A and AAAA address discovery using the system resolver.
 - DNS-over-HTTPS collection for MX, TXT, NS, CAA, and SOA records.
+- DNSSEC validation signal from the resolver's authenticated-data (AD) response flag.
 - Domain registration data through RDAP.
 - Certificate Transparency discovery through crt.sh.
 - Passive email-security posture checks for SPF and DMARC DNS records.
@@ -46,6 +47,7 @@ The default output is JSON on standard output. Use `--format csv` for a source-o
 
 - **DNS:** queries the configured system resolver for A and AAAA records.
 - **DNS-over-HTTPS:** requests MX, TXT, NS, CAA, and SOA records from Google Public DNS.
+- **DNSSEC:** reads the AD flag and response code from a DNS-over-HTTPS A-record query. `validated` means the resolver reports authenticated data; `not_validated` does not distinguish unsigned data from data the resolver did not validate, and errors are reported as indeterminate.
 - **RDAP:** requests registration data from rdap.org.
 - **Certificate Transparency:** requests publicly logged certificate entries from crt.sh.
 - **Email security:** checks apex TXT records and the `_dmarc` TXT record through Google Public DNS. It reports basic SPF/DMARC presence and policy signals; it does not validate SPF mechanisms, DKIM selectors, message authentication, or mail delivery.
