@@ -57,6 +57,9 @@ class ReconEngine:
             report.sources.append(
                 self._collect("dns_records", lambda: self._lookup_dns_records(domain))
             )
+            report.sources.append(
+                self._collect("dnssec_validation", lambda: self.doh.lookup_dnssec(domain))
+            )
         report.sources.append(
             self._collect("rdap", lambda: self.rdap.lookup(domain))
         )
