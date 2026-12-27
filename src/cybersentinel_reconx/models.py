@@ -32,5 +32,8 @@ class ReconReport:
         return cls(target=target, generated_at=timestamp)
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert the report into JSON-compatible data."""
-        return asdict(self)
+        """Convert the report into the CyberSentinel common report envelope."""
+        payload = asdict(self)
+        payload["report_schema_version"] = "1.0"
+        payload["report_type"] = "reconnaissance"
+        return payload
