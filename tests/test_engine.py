@@ -33,6 +33,9 @@ def test_engine_keeps_partial_results_when_provider_fails(monkeypatch):
     monkeypatch.setattr(
         engine.doh, "lookup_dnssec", lambda domain: {"status": "not_validated"}
     )
+    monkeypatch.setattr(
+        engine.doh, "lookup_dnssec", lambda domain: {"status": "not_validated"}
+    )
 
     def fail(_domain):
         raise RuntimeError("provider unavailable")
@@ -50,6 +53,9 @@ def test_engine_can_skip_certificate_transparency(monkeypatch):
     engine = ReconEngine()
     monkeypatch.setattr(engine.dns, "lookup", lambda domain: {"A": [], "AAAA": []})
     monkeypatch.setattr(engine.doh, "lookup", lambda domain: {"MX": []})
+    monkeypatch.setattr(
+        engine.doh, "lookup_dnssec", lambda domain: {"status": "not_validated"}
+    )
     monkeypatch.setattr(engine.rdap, "lookup", lambda domain: {})
 
     report = engine.run("example.com", include_ct=False)
@@ -75,6 +81,9 @@ def test_dnssec_failure_does_not_discard_other_sources(monkeypatch):
     engine = ReconEngine()
     monkeypatch.setattr(engine.dns, "lookup", lambda domain: {"A": [], "AAAA": []})
     monkeypatch.setattr(engine.doh, "lookup", lambda domain: {"MX": []})
+    monkeypatch.setattr(
+        engine.doh, "lookup_dnssec", lambda domain: {"status": "not_validated"}
+    )
 
     def fail(_domain):
         raise RuntimeError("DNSSEC resolver unavailable")
