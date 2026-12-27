@@ -130,3 +130,49 @@ def test_ct_rejects_non_list_payload(monkeypatch):
     monkeypatch.setattr(providers, "_get_json", lambda *_args: {})
     with pytest.raises(ProviderError):
         CertificateTransparencyClient().lookup("example.com")
+
+
+def test_dnssec_lookup_reports_validated_response(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(
+        providers,
+        "_get_json",
+        lambda *_args: {"Status": 0, "AD": True},
+    )
+    result = DNSOverHTTPSClient().lookup_dnssec("example.com")
+    assert result["status"] == "validated"
+    assert result["authenticated_data"] is True
+    assert result["resolver"] == "Google Public DNS"
+
+
+def test_dnssec_lookup_does_not_claim_validation_when_ad_is_false(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(
+        providers,
+        "_get_json",
+        lambda *_args: {"Status": 0, "AD": False},
+    )
+    result = DNSOverHTTPSClient().lookup_dnssec("example.com")
+    assert result["status"] == "not_validated"
+
+
+def test_dnssec_lookup_marks_nonzero_response_indeterminate(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(
+        providers,
+        "_get_json",
+        lambda *_args: {"Status": 2, "AD": False},
+    )
+    result = DNSOverHTTPSClient().lookup_dnssec("example.com")
+    assert result["status"] == "indeterminate"
+
+
+def test_dnssec_lookup_rejects_malformed_response(monkeypatch):
+    import cybersentinel_reconx.providers as providers
+
+    monkeypatch.setattr(providers, "_get_json", lambda *_args: {"Status": "ok"})
+    with pytest.raises(ProviderError):
+        DNSOverHTTPSClient().lookup_dnssec("example.com")
