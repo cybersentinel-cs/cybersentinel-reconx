@@ -30,6 +30,9 @@ def test_engine_keeps_partial_results_when_provider_fails(monkeypatch):
     engine = ReconEngine()
     monkeypatch.setattr(engine.dns, "lookup", lambda domain: {"A": [], "AAAA": []})
     monkeypatch.setattr(engine.doh, "lookup", lambda domain: {"MX": []})
+    monkeypatch.setattr(
+        engine.doh, "lookup_dnssec", lambda domain: {"status": "not_validated"}
+    )
 
     def fail(_domain):
         raise RuntimeError("provider unavailable")
@@ -50,7 +53,7 @@ def test_engine_can_skip_certificate_transparency(monkeypatch):
     monkeypatch.setattr(engine.rdap, "lookup", lambda domain: {})
 
     report = engine.run("example.com", include_ct=False)
-    assert len(report.sources) == 3
+    assert len(report.sources) == 4
 
 
 def test_engine_can_skip_doh(monkeypatch):
