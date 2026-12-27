@@ -12,7 +12,7 @@
 - Certificate Transparency discovery through crt.sh.
 - Passive email-security posture checks for SPF and DMARC DNS records.
 - Findings for missing or multiple SPF records and DMARC enforcement policies.
-- Structured JSON and source-oriented CSV reports.
+- Structured JSON and source-oriented CSV reports using the CyberSentinel common report envelope (schema 1.0).
 - Python 3.10+ and a dependency-free runtime.
 
 ReconX does not perform port scanning, exploitation, brute forcing, or vulnerability testing.
@@ -42,6 +42,10 @@ cs-reconx example.com --timeout 8 --output report.json
 ```
 
 The default output is JSON on standard output. Use `--format csv` for a source-oriented CSV report and `--output` to save the report.
+
+## Report format
+
+JSON reports include the shared `report_schema_version`, `report_type`, `tool`, `version`, and `generated_at` metadata while retaining ReconX-specific fields. See [the reporting standard](docs/REPORTING_STANDARD.md).
 
 ## Data sources and network behavior
 
