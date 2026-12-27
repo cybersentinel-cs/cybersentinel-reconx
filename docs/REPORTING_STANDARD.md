@@ -31,7 +31,7 @@ All CyberSentinel tools that emit structured JSON reports should expose these to
 | CyberSentinel ReconX | `reconnaissance` |
 | CyberSentinel NetScope | `network_scan` |
 | CyberSentinel MailSleuth | `email_analysis` |
-| CyberSentinel HashGuard | `integrity_verification` |
+| CyberSentinel HashGuard | `integrity_baseline`, `integrity_verification` |
 | CyberSentinel VulnCheck | `dependency_audit` |
 | CyberSentinel PassAudit | `password_audit` |
 | CyberSentinel ForensiX | `digital_forensics` |
