@@ -63,6 +63,32 @@ class DNSOverHTTPSClient:
             if isinstance(item, dict) and isinstance(item.get("data"), str)
         ]
 
+    def lookup_dnssec(self, domain: str) -> dict[str, Any]:
+        """Read the resolver's DNSSEC validation signal for the target domain."""
+        payload = _get_json(
+            f"https://dns.google/resolve?name={quote(domain, safe='')}&type=A&do=1",
+            self.timeout,
+        )
+        if not isinstance(payload, dict):
+            raise ProviderError("DNSSEC lookup returned an unexpected response format.")
+        authenticated_data = payload.get("AD", False)
+        response_code = payload.get("Status")
+        if not isinstance(authenticated_data, bool) or not isinstance(response_code, int):
+            raise ProviderError("DNSSEC lookup returned malformed validation metadata.")
+        if response_code == 0 and authenticated_data:
+            status = "validated"
+        elif response_code == 0:
+            status = "not_validated"
+        else:
+            status = "indeterminate"
+        return {
+            "status": status,
+            "authenticated_data": authenticated_data,
+            "response_code": response_code,
+            "resolver": "Google Public DNS",
+            "query_type": "A",
+        }
+
     def lookup(self, domain: str) -> dict[str, list[str]]:
         records: dict[str, list[str]] = {}
         encoded_domain = quote(domain, safe="")
