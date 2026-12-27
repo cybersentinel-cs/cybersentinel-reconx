@@ -33,9 +33,6 @@ def test_engine_keeps_partial_results_when_provider_fails(monkeypatch):
     monkeypatch.setattr(
         engine.doh, "lookup_dnssec", lambda domain: {"status": "not_validated"}
     )
-    monkeypatch.setattr(
-        engine.doh, "lookup_dnssec", lambda domain: {"status": "not_validated"}
-    )
 
     def fail(_domain):
         raise RuntimeError("provider unavailable")
