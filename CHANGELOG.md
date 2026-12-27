@@ -2,6 +2,11 @@
 
 All notable changes to CyberSentinel ReconX are documented here.
 
+## [Unreleased]
+
+### Added
+- DNSSEC validation status using the DNS-over-HTTPS authenticated-data flag, isolated as an independent source result.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
