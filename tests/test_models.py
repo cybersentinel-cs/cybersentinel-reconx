@@ -56,3 +56,48 @@ def test_report_exposes_normalized_email_security_findings():
     assert finding["evidence_refs"] == [
         "sources.dns_records.data.email_security.findings[0]"
     ]
+
+
+
+def test_common_integration_report_normalizes_reconnaissance_data():
+    from cybersentinel_reconx.integration import to_integration_report
+
+    native = {
+        "report_schema_version": "1.0",
+        "report_type": "reconnaissance",
+        "tool": "CyberSentinel ReconX",
+        "version": "0.1.0",
+        "generated_at": "2026-01-01T00:00:00+00:00",
+        "target": "example.com",
+        "sources": [
+            {"source": "dns", "status": "success",
+             "data": {"A": ["192.0.2.1"], "AAAA": []}},
+            {"source": "rdap", "status": "error", "error": "offline"},
+            {"source": "certificate_transparency", "status": "success",
+             "data": {"entries": [{"hostname": "www.example.com"}]}},
+        ],
+        "normalized_findings": [
+            {
+                "finding_id": "stable-id",
+                "source_finding_type": "email_security.spf.warning",
+                "title": "SPF posture observation",
+                "description": "No SPF record was found.",
+                "severity": "medium",
+                "category": "email_security",
+                "confidence": None,
+                "mitre_attack": [],
+            }
+        ],
+    }
+    report = to_integration_report(native, case_id="CASE-TEST")
+    assert report["schema_version"] == "1.0"
+    assert report["tool_version"] == "0.1.0"
+    assert report["case_id"] == "CASE-TEST"
+    assert report["summary"]["status"] == "partial"
+    assert report["summary"]["sources_failed"] == 1
+    assert report["findings"][0]["rule_id"] == "email_security.spf.warning"
+    assert "confidence" not in report["findings"][0]
+    assert {"type": "domain", "value": "example.com"} in report["observables"]
+    assert {"type": "ip", "value": "192.0.2.1"} in report["observables"]
+    assert {"type": "hostname", "value": "www.example.com"} in report["observables"]
+    assert report["data"] == native
