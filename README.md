@@ -39,15 +39,16 @@ cs-reconx example.com --no-ct
 cs-reconx example.com --no-doh
 cs-reconx example.com --format csv --output report.csv
 cs-reconx example.com --timeout 8 --output report.json
+cs-reconx example.com --output native-report.json --integration-output case-report.json --case-id CASE-2026-001
 ```
 
-The default output is JSON on standard output. Use `--format csv` for a source-oriented CSV report and `--output` to save the report.
+The default output is JSON on standard output. Use `--format csv` for a source-oriented CSV report and `--output` to save the native report. Add `--integration-output` to write a second JSON file using the suite-wide Integration Report v1.0 envelope; `--case-id` attaches an analyst-assigned case identifier. The native JSON/CSV output remains unchanged. Integration exports include normalized email-security findings, domain/IP/hostname observables, source status provenance, and the original ReconX report under `data`.
 
 ## Report format
 
 JSON reports include the shared `report_schema_version`, `report_type`, `tool`, `version`, and `generated_at` metadata while retaining ReconX-specific fields. See [the reporting standard](docs/REPORTING_STANDARD.md).
 
-The suite-wide normalized finding contract is documented in [the integration standard](docs/INTEGRATION_STANDARD.md). It defines a common finding representation and safe, deterministic finding identifiers. Tool adapters and cross-tool correlation are being implemented incrementally; this document is the target contract, not a claim that every tool already emits normalized findings.
+The suite-wide normalized finding contract is documented in [the integration standard](docs/INTEGRATION_STANDARD.md). It defines a common finding representation and safe, deterministic finding identifiers. ReconX supports an opt-in export of the common report envelope while retaining its native report and normalized finding details. Other tool adapters and cross-tool correlation are being implemented incrementally.
 
 ## Data sources and network behavior
 
