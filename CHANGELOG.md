@@ -5,6 +5,8 @@ All notable changes to CyberSentinel ReconX are documented here.
 ## [Unreleased]
 
 ### Added
+- Opt-in CyberSentinel Integration Report v1.0 export with normalized email-security findings and DNS/hostname observables.
+- Optional analyst-assigned case ID support while preserving native JSON and CSV output.
 - DNSSEC validation status using the DNS-over-HTTPS authenticated-data flag, isolated as an independent source result.
 
 ## [0.1.0] - 2026-12-25
