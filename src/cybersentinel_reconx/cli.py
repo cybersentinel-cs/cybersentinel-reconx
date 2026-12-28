@@ -33,6 +33,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Report format (default: json).",
     )
     parser.add_argument("--output", type=Path, help="Write the report to this file.")
+    parser.add_argument(
+        "--integration-output", type=Path,
+        help="Write an additional normalized CyberSentinel integration JSON report.",
+    )
+    parser.add_argument(
+        "--case-id", help="Optional analyst-assigned case identifier for integration export."
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
@@ -65,6 +72,11 @@ def render_report(report: ReconReport, output_format: str) -> str:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if args.case_id and not args.integration_output:
+        parser.error("--case-id requires --integration-output.")
+    if args.integration_output and args.output:
+        if args.integration_output.resolve() == args.output.resolve():
+            parser.error("--integration-output must differ from --output.")
     try:
         report = ReconEngine(timeout=args.timeout).run(
             args.domain,
@@ -75,6 +87,7 @@ def main() -> int:
         parser.error(str(exc))
         return 2
 
+    native_payload = report.to_dict()
     rendered = render_report(report, args.format)
     if args.output:
         try:
@@ -84,6 +97,17 @@ def main() -> int:
             return 1
     else:
         sys.stdout.write(rendered)
+
+    if args.integration_output:
+        integration_payload = to_integration_report(native_payload, case_id=args.case_id)
+        try:
+            args.integration_output.write_text(
+                json.dumps(integration_payload, indent=2, ensure_ascii=False) + "\\n",
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            print(f"Error writing integration report: {exc}", file=sys.stderr)
+            return 1
 
     return 0 if all(item.status == "success" for item in report.sources) else 1
 
