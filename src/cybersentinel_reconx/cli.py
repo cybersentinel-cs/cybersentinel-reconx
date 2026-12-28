@@ -9,6 +9,7 @@ from pathlib import Path
 
 from cybersentinel_reconx import __version__
 from cybersentinel_reconx.engine import ReconEngine
+from cybersentinel_reconx.integration import to_integration_report
 from cybersentinel_reconx.models import ReconReport
 
 
